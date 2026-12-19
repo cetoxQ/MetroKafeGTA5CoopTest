@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IKYGCoopPanel/IKYGCoopPanel.csproj" />
+    <Project Path="src/IKYGCoopTest/IKYGCoopTest.csproj" />
+  </Folder>
+</Solution>

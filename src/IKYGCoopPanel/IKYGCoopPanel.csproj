@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>IKYGCoopPanel</AssemblyName>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>True</UseWPF>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <AssemblyTitle>IKYG Co-op Kontrol Paneli</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+</Project>

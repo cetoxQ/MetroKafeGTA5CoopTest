@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>IKYGCoopTest</AssemblyName>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>IKYG Co-op Test</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="PoyrazLan.dll" />
+    <EmbeddedResource Include="PoyrazLan.dll" LogicalName="PoyrazLan.dll" />
+  </ItemGroup>
+</Project>
