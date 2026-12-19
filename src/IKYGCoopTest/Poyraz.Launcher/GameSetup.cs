@@ -12,7 +12,13 @@ namespace Poyraz.Launcher;
 
 public class GameSetup
 {
-	public const string LanFolder = "scripts_lan";
+	// Orijinal launcher modu ayrı bir "scripts_lan" klasörüne kurup ScriptHookVDotNet.ini'yi oraya
+	// yönlendiriyordu. Burada mod SHVDN'nin varsayılan "scripts" klasörüne kurulur, ini'ye dokunulmaz.
+	public const string LanFolder = "scripts";
+
+	private const string ModDll = LanFolder + "\\PoyrazLan.dll";
+
+	private const string ModIni = LanFolder + "\\PoyrazLan.ini";
 
 	private const string Off = ".poyraz-kapali";
 
@@ -211,7 +217,7 @@ public class GameSetup
 		{
 			if (HasGame)
 			{
-				return File.Exists(P("scripts_lan\\PoyrazLan.dll"));
+				return File.Exists(P(ModDll));
 			}
 			return false;
 		}
@@ -436,9 +442,9 @@ public class GameSetup
 		{
 			throw new InvalidOperationException("GTA V zaten açık. Önce oyunu kapat.");
 		}
-		if (m != Mode.Lan && File.Exists(P("scripts_lan\\PoyrazLan.ini")))
+		if (m != Mode.Lan)
 		{
-			File.Delete(P("scripts_lan\\PoyrazLan.ini"));
+			RemoveMod();
 		}
 		if (m == Mode.Story)
 		{
@@ -456,7 +462,7 @@ public class GameSetup
 		if (m == Mode.Lan)
 		{
 			InstallMod();
-			File.WriteAllLines(P("scripts_lan\\PoyrazLan.ini"), new string[5]
+			File.WriteAllLines(P(ModIni), new string[5]
 			{
 				"ip=" + ip,
 				"port=" + port,
@@ -465,8 +471,68 @@ public class GameSetup
 				"gorev=" + mission
 			}, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 		}
-		SetScripts((m == Mode.Lan) ? "scripts_lan" : "scripts");
 		SetLoader(on: true);
+	}
+
+	// Mod "scripts" içinde kalırsa oyun normal açıldığında da yüklenir ve ekrana "sunucu bilgisi yok"
+	// yazar. Bu yüzden oyun kapanınca DLL ve ini kaldırılır. Log, PoyrazDogus.txt ve PoyrazCete.txt kalır.
+	public void RemoveMod()
+	{
+		if (!HasGame || IsRunning())
+		{
+			return;
+		}
+		foreach (string f in new[] { ModDll, ModIni })
+		{
+			try
+			{
+				if (File.Exists(P(f)))
+				{
+					File.Delete(P(f));
+				}
+			}
+			catch (IOException)
+			{
+			}
+			catch (UnauthorizedAccessException)
+			{
+			}
+		}
+	}
+
+	// ScriptHookVDotNet.ini'deki ScriptsLocation. Satır yoksa SHVDN varsayılanı "scripts" kullanılır.
+	public string ScriptsLocation
+	{
+		get
+		{
+			try
+			{
+				if (File.Exists(P(Ini)))
+				{
+					Match match = Regex.Match(File.ReadAllText(P(Ini)), "^[ \\t]*ScriptsLocation[ \\t]*=[ \\t]*\"?([^\"\\r\\n]*)\"?", RegexOptions.Multiline);
+					if (match.Success && match.Groups[1].Value.Trim() != "")
+					{
+						return match.Groups[1].Value.Trim().TrimEnd('\\', '/');
+					}
+				}
+			}
+			catch (IOException)
+			{
+			}
+			return LanFolder;
+		}
+	}
+
+	public bool ScriptsOk => ScriptsLocation.Equals(LanFolder, StringComparison.OrdinalIgnoreCase);
+
+	public bool HasIniBackup => File.Exists(P(Ini) + ".poyraz-yedek");
+
+	// Eski sürümlerin ya da IKYG launcher'ın aldığı yedeği geri koyar. Yalnızca kullanıcı isteyince çağrılır.
+	public void RestoreIni()
+	{
+		string backup = P(Ini) + ".poyraz-yedek";
+		File.Copy(backup, P(Ini), overwrite: true);
+		File.Delete(backup);
 	}
 
 	public string Start(Mode m, string f = null)
@@ -491,9 +557,9 @@ public class GameSetup
 
 	private void InstallMod()
 	{
-		Directory.CreateDirectory(P("scripts_lan"));
+		Directory.CreateDirectory(P(LanFolder));
 		using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("PoyrazLan.dll");
-		using FileStream destination = File.Create(P("scripts_lan\\PoyrazLan.dll"));
+		using FileStream destination = File.Create(P(ModDll));
 		stream.CopyTo(destination);
 	}
 
@@ -517,26 +583,5 @@ public class GameSetup
 				File.Move(text, text2);
 			}
 		}
-	}
-
-	private void SetScripts(string folder)
-	{
-		string text = P("ScriptHookVDotNet.ini");
-		string text2 = "ScriptsLocation=\"" + folder + "\"";
-		if (!File.Exists(text))
-		{
-			File.WriteAllText(text, text2 + "\r\n");
-			return;
-		}
-		string text3 = File.ReadAllText(text);
-		string text4 = text + ".poyraz-yedek";
-		if (!File.Exists(text4))
-		{
-			File.Copy(text, text4);
-		}
-		Regex regex = new Regex("^[ \\t]*ScriptsLocation[ \\t]*=[^\\r\\n]*", RegexOptions.Multiline);
-		text3 = (regex.IsMatch(text3) ? regex.Replace(text3, text2, 1) : (text3.TrimEnd() + "\r\n" + text2 + "\r\n"));
-		text3 = Regex.Replace(text3, "^([ \\t]*WarnOfDeprecatedScriptsWithTicker[ \\t]*=[ \\t]*)true", "${1}false", RegexOptions.IgnoreCase | RegexOptions.Multiline);
-		File.WriteAllText(text, text3);
 	}
 }

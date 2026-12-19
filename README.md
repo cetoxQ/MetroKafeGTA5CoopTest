@@ -20,7 +20,7 @@ Ağ protokolü IKYG launcher v1.0 ile aynıdır (protokol 13), bu yüzden IKYG l
 - Oyun klasöründe ScriptHookV ve ScriptHookVDotNet (Legacy için en az 3.6, Enhanced için en az 3.7)
 - Birlikte oynayanlar aynı yerel ağda ve aynı sürümde
 
-LAN modunu (`scripts_lan\PoyrazLan.dll`) ayrıca kurmaya gerek yok, launcher oyunu başlatırken kendisi kurar.
+LAN modunu (`scripts\PoyrazLan.dll`) ayrıca kurmaya gerek yok, launcher oyunu başlatırken kendisi kurar.
 
 ## Kullanım
 
@@ -37,9 +37,22 @@ LAN modunu (`scripts_lan\PoyrazLan.dll`) ayrıca kurmaya gerek yok, launcher oyu
 Tek bilgisayarda denemek için sunucu kurduktan sonra **Test botu ekle** ile en fazla 3 sahte oyuncu bağlanabilir.
 
 Launcher oyunu başlatırken şunları yapar:
-- `scripts_lan` klasörünü ve `PoyrazLan.ini` dosyasını yazar.
-- `ScriptHookVDotNet.ini` dosyasını `.poyraz-yedek` adıyla yedekleyip `ScriptsLocation` satırını değiştirir.
+- `PoyrazLan.dll` ve `PoyrazLan.ini` dosyalarını oyunun `scripts` klasörüne yazar.
 - Oyunu `-nobattleye` ile açar.
+
+`ScriptHookVDotNet.ini` dosyasına dokunmaz. O dosyada `ScriptsLocation` başka bir klasörü gösteriyorsa (örneğin IKYG launcher'ın ya da v1.0.0'ın bıraktığı `scripts_lan`) launcher oyunu başlatmaz ve uyarır. Yanında `.poyraz-yedek` dosyası varsa **ScriptHookVDotNet.ini'yi yedeğinden geri yükle** düğmesi çıkar, yalnızca basınca geri yükler.
+
+Oyun kapanınca `PoyrazLan.dll` ve `PoyrazLan.ini` `scripts` klasöründen silinir. Böylece oyun normal açıldığında mod yüklenmez. Launcher oyun açıkken kapatılırsa bu temizlik, launcher bir sonraki açılışında yapılır.
+
+Mod `scripts` klasörüne şu dosyaları da yazar, bunlar silinmez:
+
+| Dosya | Ne işe yarar |
+|---|---|
+| `PoyrazLan.log` | Modun kaydı. Her oyun açılışında sıfırlanır. |
+| `PoyrazDogus.txt` | Rastgele doğuş (spawn) noktalarından kullanılanların listesi. Her oyunda farklı bir yerde başlaman için tutulur, hepsi kullanılınca baştan başlar. |
+| `PoyrazCete.txt` | Ekip defteri: görevlerden kazanılan kasa, madalyalar ve rekorlar. Görev menüsünde gösterilir. |
+
+Not: Mod `scripts` klasöründe olduğu için LAN oyununda o klasördeki diğer SHVDN scriptlerin de yüklenir.
 
 IKYG launcher ile bu araç aynı anda açılamaz, çünkü ikisi de aynı portu kullanır.
 

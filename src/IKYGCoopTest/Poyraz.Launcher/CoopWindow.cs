@@ -37,6 +37,7 @@ internal class CoopWindow : Window
 	private readonly TextBox _dir = new TextBox { IsReadOnly = true };
 	private readonly TextBox _name = new TextBox();
 	private readonly TextBlock _checks = new TextBlock { TextWrapping = TextWrapping.Wrap };
+	private readonly Button _restoreIni = new Button { Content = "ScriptHookVDotNet.ini'yi yedeğinden geri yükle", Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10.0, 3.0, 10.0, 3.0) };
 	private readonly RadioButton _free = new RadioButton { Content = "Serbest LAN (en fazla 8 kişi)", IsChecked = true, GroupName = "mod" };
 	private readonly RadioButton _mission = new RadioButton { Content = "Co-op görev", GroupName = "mod" };
 	private readonly ComboBox _missionBox = new ComboBox { IsEnabled = false };
@@ -88,7 +89,8 @@ internal class CoopWindow : Window
 		pick.Click += (s, e) => PickDir();
 		_legacy.Checked += (s, e) => UseVersion();
 		_enhanced.Checked += (s, e) => UseVersion();
-		root.Children.Add(Group("Oyun", Line(_legacy, _enhanced), Row("Klasör", _dir, pick), Row("Oyuncu adı", _name), _checks));
+		_restoreIni.Click += (s, e) => RestoreIni();
+		root.Children.Add(Group("Oyun", Line(_legacy, _enhanced), Row("Klasör", _dir, pick), Row("Oyuncu adı", _name), _checks, _restoreIni));
 
 		_mission.Checked += (s, e) => ModeChanged();
 		_free.Checked += (s, e) => ModeChanged();
@@ -133,6 +135,7 @@ internal class CoopWindow : Window
 		_timer.Start();
 		Loaded += (s, e) =>
 		{
+			_game.RemoveMod();
 			Checks();
 			Refresh();
 			Log("Hazır. Protokol sürümü " + Proto.Version + ", port UDP " + Port + ". Yerel IP: " + LocalIp());
@@ -218,9 +221,14 @@ internal class CoopWindow : Window
 			lines.Add("✓ " + _game.Title + " (" + _game.Starter + ")");
 			lines.Add(_game.HasHook ? "✓ ScriptHookV " + _game.HookVersion + (_game.HookTooOld ? "  (oyun sürümünü tanımıyor, güncelle)" : "") : "✗ ScriptHookV eksik (ScriptHookV.dll + " + _game.LoaderName + ")");
 			lines.Add(_game.HasDotNet ? (_game.DotNetOk ? "✓ " : "✗ ") + "ScriptHookVDotNet " + _game.DotNetVersion + (_game.DotNetOk ? "" : "  (en az " + _game.DotNetMin + " gerekli)") : "✗ ScriptHookVDotNet eksik (ScriptHookVDotNet.asi + ScriptHookVDotNet3.dll)");
-			lines.Add(_game.HasLanMod ? "✓ LAN modu kurulu, oyun başlarken güncellenir" : "• LAN modu oyun başlarken kurulur (scripts_lan\\PoyrazLan.dll)");
+			lines.Add("• LAN modu oyun başlarken scripts klasörüne kurulur, oyun kapanınca kaldırılır.");
+			if (!_game.ScriptsOk)
+			{
+				lines.Add("✗ ScriptHookVDotNet.ini script klasörü olarak \"" + _game.ScriptsLocation + "\" gösteriyor, mod yüklenmez. " + (_game.HasIniBackup ? "Aşağıdaki düğmeyle eski hâline döndürebilirsin." : "ScriptsLocation satırını silip ya da \"scripts\" yapıp tekrar dene."));
+			}
 		}
 		_checks.Text = string.Join("\n", lines);
+		_restoreIni.Visibility = _game.HasGame && !_game.ScriptsOk && _game.HasIniBackup ? Visibility.Visible : Visibility.Collapsed;
 	}
 
 	// Orijinal launcher'la aynı ayar anahtarları: Legacy klasörü "oyun", Enhanced klasörü "oyun2".
@@ -243,6 +251,24 @@ internal class CoopWindow : Window
 		{
 			Checks();
 		}
+	}
+
+	private void RestoreIni()
+	{
+		if (MessageBox.Show("ScriptHookVDotNet.ini, " + _game.Dir + " içindeki .poyraz-yedek dosyasıyla değiştirilecek. Devam edilsin mi?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+		{
+			return;
+		}
+		try
+		{
+			_game.RestoreIni();
+			Log("ScriptHookVDotNet.ini yedeğinden geri yüklendi. Script klasörü: " + _game.ScriptsLocation);
+		}
+		catch (Exception ex)
+		{
+			Log("Geri yüklenemedi: " + ex.Message);
+		}
+		Checks();
 	}
 
 	private void PickDir()
@@ -460,6 +486,11 @@ internal class CoopWindow : Window
 
 	private void Launch(IPEndPoint ep, string password)
 	{
+		if (_game.HasGame && !_game.ScriptsOk)
+		{
+			Log("Başlatılmadı: ScriptHookVDotNet.ini script klasörü olarak \"" + _game.ScriptsLocation + "\" gösteriyor, mod scripts klasöründen yüklenmez.");
+			return;
+		}
 		try
 		{
 			_game.Prepare(Mode.Lan, ep.Address.ToString(), ep.Port, PlayerName(), password, MissionId);
@@ -501,7 +532,8 @@ internal class CoopWindow : Window
 		}
 		if (id == _watch)
 		{
-			Log("Oyun kapandı.");
+			_game.RemoveMod();
+			Log("Oyun kapandı, LAN modu scripts klasöründen kaldırıldı.");
 		}
 	}
 
@@ -544,5 +576,6 @@ internal class CoopWindow : Window
 		}
 		StopHost();
 		_watch++;
+		_game.RemoveMod();
 	}
 }
