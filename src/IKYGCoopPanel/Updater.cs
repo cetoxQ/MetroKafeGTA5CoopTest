@@ -90,7 +90,8 @@ internal static class Updater
 			Version = new Version(version.Major, version.Minor, Math.Max(version.Build, 0)),
 			Notes = d.TryGetValue("body", out object body) ? (body as string ?? "") : "",
 			Page = d.TryGetValue("html_url", out object page) ? (page as string ?? "") : "",
-			Assets = ((object[])d["assets"]).Cast<Dictionary<string, object>>().ToDictionary(a => (string)a["name"], a => (string)a["browser_download_url"], StringComparer.OrdinalIgnoreCase)
+			// JavaScriptSerializer dizileri ArrayList olarak verir.
+			Assets = ((System.Collections.IEnumerable)d["assets"]).Cast<Dictionary<string, object>>().ToDictionary(a => (string)a["name"], a => (string)a["browser_download_url"], StringComparer.OrdinalIgnoreCase)
 		};
 		string missing = string.Join(", ", Files.Concat(new[] { SumsFile }).Where(f => !r.Assets.ContainsKey(f)));
 		if (missing != "")
